@@ -42,7 +42,8 @@ st.markdown(
         padding: 1.15rem 1.4rem;
         border-radius: 12px;
         margin-bottom: 1.1rem;
-        box-shadow: 0 4px 14px rgba(15, 42, 74, 0.14);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        box-shadow: 0 4px 14px rgba(15, 42, 74, 0.18);
     }
     .hero-banner h1 {
         margin: 0;
@@ -56,17 +57,17 @@ st.markdown(
         color: #e2e8f0;
     }
     .status-pill-ok {
-        background: #ecfdf5;
-        border: 1px solid #10b981;
-        color: #065f46;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        color: var(--text-color);
         padding: 0.5rem 0.75rem;
         border-radius: 8px;
         font-size: 0.85rem;
         margin-bottom: 0.5rem;
     }
     div[data-testid="stMetric"] {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
+        background-color: var(--secondary-background-color);
+        border: 1px solid rgba(148, 163, 184, 0.28);
         padding: 0.85rem 1rem;
         border-radius: 10px;
     }
@@ -1142,8 +1143,28 @@ elif page == "Reports & Analytics":
 
         st.divider()
         st.subheader("📊 Matplotlib Executive Visual Summary")
+        try:
+            is_dark = getattr(st.context.theme, "type", None) == "dark"
+        except Exception:
+            is_dark = False
+
+        fg_color = "#f1f5f9" if is_dark else "#0f172a"
+        muted_color = "#94a3b8" if is_dark else "#475569"
+        edge_color = "#1e293b" if is_dark else "#ffffff"
+        legend_bg = "#1e293b" if is_dark else "#ffffff"
+        legend_edge = "#334155" if is_dark else "#e2e8f0"
+
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.8), dpi=140)
-        fig.patch.set_facecolor("#ffffff")
+        fig.patch.set_alpha(0.0)
+        for ax in (ax1, ax2):
+            ax.set_facecolor("none")
+            ax.tick_params(colors=muted_color)
+            ax.xaxis.label.set_color(fg_color)
+            ax.yaxis.label.set_color(fg_color)
+            ax.spines["bottom"].set_color(muted_color)
+            ax.spines["left"].set_color(muted_color)
+            ax.spines["top"].set_visible(False)
+            ax.spines["right"].set_visible(False)
 
         # Left subplot: Stacked bar of Equipment Status by Department
         status_ct = pd.crosstab(
@@ -1152,21 +1173,21 @@ elif page == "Reports & Analytics":
         )
         palette = {
             "Available": "#10b981",
-            "Allocated": "#2563eb",
+            "Allocated": "#3b82f6" if is_dark else "#2563eb",
             "Under Maintenance": "#f59e0b",
             "Retired": "#64748b",
             "Unknown": "#cbd5e1",
         }
         bar_colors = [palette.get(col, "#94a3b8") for col in status_ct.columns]
-        status_ct.plot(kind="bar", stacked=True, ax=ax1, color=bar_colors, edgecolor="white")
-        ax1.set_title("Equipment Status by Department", fontsize=11, fontweight="bold", color="#0f2a4a")
+        status_ct.plot(kind="bar", stacked=True, ax=ax1, color=bar_colors, edgecolor=edge_color)
+        ax1.set_title("Equipment Status by Department", fontsize=11, fontweight="bold", color=fg_color)
         ax1.set_xlabel("")
         ax1.set_ylabel("Number of Assets")
         ax1.tick_params(axis="x", rotation=25)
-        ax1.grid(axis="y", linestyle="--", alpha=0.35)
-        ax1.spines["top"].set_visible(False)
-        ax1.spines["right"].set_visible(False)
-        ax1.legend(title="Status", fontsize=8, title_fontsize=8)
+        ax1.grid(axis="y", linestyle="--", alpha=0.25, color=muted_color)
+        leg1 = ax1.legend(title="Status", fontsize=8, title_fontsize=8, facecolor=legend_bg, edgecolor=legend_edge)
+        plt.setp(leg1.get_texts(), color=fg_color)
+        plt.setp(leg1.get_title(), color=fg_color)
 
         # Right subplot: Capital Value vs Maintenance Cost by Category
         cap_df = assets.copy()
@@ -1182,14 +1203,14 @@ elif page == "Reports & Analytics":
 
         combined = pd.DataFrame({"Purchase Value (₹k)": cat_cap, "Maintenance Spend (₹k)": cat_maint}).fillna(0.0)
         combined = combined.sort_values("Purchase Value (₹k)", ascending=True)
-        combined.plot(kind="barh", ax=ax2, color=["#1d4ed8", "#d97706"], edgecolor="white")
-        ax2.set_title("Capital Value vs. Maintenance Spend by Category", fontsize=11, fontweight="bold", color="#0f2a4a")
+        bar_pair = ["#60a5fa", "#fbbf24"] if is_dark else ["#1d4ed8", "#d97706"]
+        combined.plot(kind="barh", ax=ax2, color=bar_pair, edgecolor=edge_color)
+        ax2.set_title("Capital Value vs. Maintenance Spend by Category", fontsize=11, fontweight="bold", color=fg_color)
         ax2.set_xlabel("Amount (₹ Thousands)")
         ax2.set_ylabel("")
-        ax2.grid(axis="x", linestyle="--", alpha=0.35)
-        ax2.spines["top"].set_visible(False)
-        ax2.spines["right"].set_visible(False)
-        ax2.legend(fontsize=8)
+        ax2.grid(axis="x", linestyle="--", alpha=0.25, color=muted_color)
+        leg2 = ax2.legend(fontsize=8, facecolor=legend_bg, edgecolor=legend_edge)
+        plt.setp(leg2.get_texts(), color=fg_color)
 
         plt.tight_layout()
         st.pyplot(fig, width="stretch")
