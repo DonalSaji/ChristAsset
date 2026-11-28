@@ -1,6 +1,6 @@
 # ChristAsset – Smart Campus Equipment & Resource Management Dashboard
 
-A Python + Streamlit smart dashboard application designed to manage, monitor, and analyze equipment and resources across **CHRIST University**. **Google Sheets** is integrated as the real-time cloud persistent datastore (replacing SQLite3) via `gspread` and a Google Cloud service account, with an offline **Demo mode** available for local exploration.
+A Python + Streamlit smart dashboard application designed to manage, monitor, and analyze equipment and resources across **CHRIST University**. **Google Sheets** is integrated as the real-time cloud persistent datastore (replacing SQLite3) via `gspread` and a Google Cloud service account.
 
 ## Features
 
@@ -32,7 +32,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-When `.streamlit/secrets.toml` is configured, the app automatically connects to **Google Sheets** by default. You can also toggle **Demo mode** in the sidebar at any time.
+Configure `.streamlit/secrets.toml` with your Google Sheets service account credentials (see Section 2 below), then run `streamlit run app.py` to launch the live dashboard.
 
 ## 2. Google Sheets Setup
 

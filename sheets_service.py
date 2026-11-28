@@ -145,12 +145,6 @@ def build_sample_rows() -> Dict[str, List[List[str]]]:
     }
 
 
-def demo_data() -> Dict[str, pd.DataFrame]:
-    """Return a fresh dictionary of sample DataFrames for Demo mode."""
-    sample = build_sample_rows()
-    return {name: pd.DataFrame(rows, columns=SHEETS[name]) for name, rows in sample.items()}
-
-
 def has_gsheet_secrets() -> bool:
     """Return True if Google Sheets service account secrets are configured."""
     try:

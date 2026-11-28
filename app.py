@@ -15,8 +15,6 @@ import streamlit as st
 
 from sheets_service import (
     SHEETS,
-    demo_data,
-    has_gsheet_secrets,
     load_google_sheets,
     next_id,
     save_google_sheet,
@@ -61,15 +59,6 @@ st.markdown(
         background: #ecfdf5;
         border: 1px solid #10b981;
         color: #065f46;
-        padding: 0.5rem 0.75rem;
-        border-radius: 8px;
-        font-size: 0.85rem;
-        margin-bottom: 0.5rem;
-    }
-    .status-pill-demo {
-        background: #fffbeb;
-        border: 1px solid #f59e0b;
-        color: #92400e;
         padding: 0.5rem 0.75rem;
         border-radius: 8px;
         font-size: 0.85rem;
@@ -127,33 +116,24 @@ def status_label(status: str) -> str:
 
 
 def load_data(force: bool = False) -> Dict[str, pd.DataFrame]:
-    """Load dataset from Google Sheets or Demo mode into session_state."""
-    mode = st.session_state.get("data_mode", "Demo mode")
+    """Load dataset from Google Sheets into session_state."""
     if "data" in st.session_state and not force:
         return st.session_state.data
 
-    if mode == "Google Sheets":
-        data, title, url = load_google_sheets()
-        st.session_state.sheet_title = title
-        st.session_state.sheet_url = url
-        st.session_state.last_synced = datetime.now().strftime("%d %b %Y, %I:%M:%S %p")
-    else:
-        data = demo_data()
-        st.session_state.sheet_title = "Demo Dataset (In-Memory)"
-        st.session_state.sheet_url = ""
-        st.session_state.last_synced = datetime.now().strftime("%d %b %Y, %I:%M:%S %p")
-
+    data, title, url = load_google_sheets()
+    st.session_state.sheet_title = title
+    st.session_state.sheet_url = url
+    st.session_state.last_synced = datetime.now().strftime("%d %b %Y, %I:%M:%S %p")
     st.session_state.data = data
     return data
 
 
 def persist(sheet_name: str, df: pd.DataFrame) -> None:
-    """Persist updated DataFrame to session_state and Google Sheets if active."""
+    """Persist updated DataFrame to session_state and Google Sheets."""
     clean_df = df.reset_index(drop=True).fillna("").astype(str)
     st.session_state.data[sheet_name] = clean_df
-    if st.session_state.get("data_mode") == "Google Sheets":
-        save_google_sheet(sheet_name, clean_df)
-        st.session_state.last_synced = datetime.now().strftime("%d %b %Y, %I:%M:%S %p")
+    save_google_sheet(sheet_name, clean_df)
+    st.session_state.last_synced = datetime.now().strftime("%d %b %Y, %I:%M:%S %p")
 
 
 def sidebar_filters(df: pd.DataFrame, prefix: str, fields: List[tuple]) -> pd.DataFrame:
@@ -364,25 +344,9 @@ def compute_reminders_and_alerts(
 
 
 # ----------------------------- Sidebar & Data Load -----------------------------
-secrets_ready = has_gsheet_secrets()
-if "data_mode" not in st.session_state:
-    st.session_state.data_mode = "Google Sheets" if secrets_ready else "Demo mode"
-
 with st.sidebar:
     st.title("🏫 ChristAsset")
     st.caption("CHRIST University • Smart Resource Hub")
-
-    mode_options = ["Google Sheets", "Demo mode"]
-    default_idx = 0 if st.session_state.data_mode == "Google Sheets" else 1
-    mode = st.radio(
-        "Data source",
-        mode_options,
-        index=default_idx,
-        help="Google Sheets provides real-time cloud persistence. Demo mode uses offline sample data.",
-    )
-    if mode != st.session_state.get("data_mode"):
-        st.session_state.data_mode = mode
-        st.session_state.pop("data", None)
 
     page = st.radio(
         "Navigation",
@@ -405,35 +369,29 @@ try:
 except Exception as exc:
     st.error(f"Could not connect to Google Sheets: {exc}")
     st.info(
-        "Switch to **Demo mode** in the sidebar for offline exploration, or verify `.streamlit/secrets.toml` and Google Sheet sharing permissions."
+        "Verify `.streamlit/secrets.toml` (or Streamlit Cloud Secrets) and ensure the Google Sheet is shared with the service account email."
     )
     st.stop()
 
 with st.sidebar:
-    if st.session_state.data_mode == "Google Sheets":
-        title = st.session_state.get("sheet_title", "Google Sheets")
-        url = st.session_state.get("sheet_url", "")
-        synced = st.session_state.get("last_synced", "")
-        st.markdown(
-            f"<div class='status-pill-ok'><b>🟢 Connected:</b> {title}<br/><small>Synced: {synced}</small></div>",
-            unsafe_allow_html=True,
-        )
-        if url:
-            st.link_button("Open Google Sheet ↗", url, width="stretch")
+    title = st.session_state.get("sheet_title", "Google Sheets")
+    url = st.session_state.get("sheet_url", "")
+    synced = st.session_state.get("last_synced", "")
+    st.markdown(
+        f"<div class='status-pill-ok'><b>🟢 Connected:</b> {title}<br/><small>Synced: {synced}</small></div>",
+        unsafe_allow_html=True,
+    )
+    if url:
+        st.link_button("Open Google Sheet ↗", url, width="stretch")
 
-        any_empty = any(df.empty for df in data.values())
-        if any_empty:
-            if st.button("📥 Seed Empty Tabs with Sample Data", width="stretch"):
-                with st.spinner("Populating empty worksheets in Google Sheets..."):
-                    counts = seed_google_sheets(overwrite=False)
-                st.session_state.pop("data", None)
-                st.success(f"Seeded rows: {counts}")
-                st.rerun()
-    else:
-        st.markdown(
-            "<div class='status-pill-demo'><b>🟡 Demo Mode</b><br/><small>In-memory CHRIST University sample data</small></div>",
-            unsafe_allow_html=True,
-        )
+    any_empty = any(df.empty for df in data.values())
+    if any_empty:
+        if st.button("📥 Seed Empty Tabs with Sample Data", width="stretch"):
+            with st.spinner("Populating empty worksheets in Google Sheets..."):
+                counts = seed_google_sheets(overwrite=False)
+            st.session_state.pop("data", None)
+            st.success(f"Seeded rows: {counts}")
+            st.rerun()
     st.divider()
     st.caption("MCA411-2 • Smart Campus Dashboard")
     st.caption("Libraries: Streamlit, Pandas, Plotly, Matplotlib, gspread")
