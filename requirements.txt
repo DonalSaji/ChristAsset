@@ -1,0 +1,6 @@
+streamlit>=1.35
+pandas>=2.0
+plotly>=5.20
+matplotlib>=3.8
+gspread>=6.0
+google-auth>=2.29

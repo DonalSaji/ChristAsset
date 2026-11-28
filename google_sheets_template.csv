@@ -1,0 +1,6 @@
+Sheet_Name,Column_1,Column_2,Column_3,Column_4,Column_5
+Equipment Inventory,Asset_ID,Asset_Name,Category,Brand,Model
+Maintenance Records,Maintenance_ID,Asset_ID,Maintenance_Type,Issue_Description,Reported_Date
+Asset Allocation,Allocation_ID,Asset_ID,Department,Assigned_To,Allocation_Location
+Department Details,Department_ID,Department_Name,Block,Floor,Department_Contact
+Categories,Category_ID,Category_Name,Description,Default_Maintenance_Period
